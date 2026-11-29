@@ -66,8 +66,9 @@ Its parameters are `scaleBar`, `zoomButtons`, `northArrow`, `legend`,
 `imperial` (feet and miles), `selects`, `keys` (arrows and +/− keys), and
 `onMouse` (gets the longitude and latitude under the mouse), `onClickAt`
 (the longitude and latitude of every click, with the feature under it, for
-tools that place things) and `overlay` (draws over the map, in the view's
-points: `map.toScreen` turns map coordinates into them).
+tools that place things) and `sketch` (a line through longitudes and
+latitudes drawn over the map, an area with `sketchClosed`: a measurement,
+a route being drawn; `drawSketch` draws one on any Graphics).
 
 ![OpenStreetMap under Luzon, with Manila and Baguio marked](docs/basemap.png)
 

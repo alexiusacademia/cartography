@@ -20,14 +20,15 @@ import viewport
 /// - `onMouse` gets the longitude and latitude under the mouse as it moves.
 /// - `onClickAt` gets the longitude and latitude of every click, with the
 ///   feature under it (for tools that place things on the map).
-/// - `overlay` draws on top of the map, in the view's points (`map.toScreen`
-///   turns map coordinates into them): a measured line, a sketch.
+/// - `sketch` is a line drawn over the map through longitudes and latitudes
+///   (lon, lat, lon, lat, …), with a dot at each point: a measured line or,
+///   with `sketchClosed`, an area (shaded).
 /// - `keys`: arrows pan, + and − zoom, 0 shows everything. It takes the
 ///   window's keys while the map shows, so it's off unless asked.
 public view MapView(map: bind Map, scaleBar: Bool = true, zoomButtons: Bool = true, northArrow: Bool = false,
                     legend: Bool = false, imperial: Bool = false, selects: Bool = true, keys: Bool = false,
                     onMouse: fn(Float, Float) = { lon, lat in }, onClickAt: fn(Float, Float, Hit?) = { lon, lat, hit in },
-                    overlay: fn(Graphics) = { g in }, onClick: fn(Hit?) = { hit in }) {
+                    sketch: [Float] = [], sketchClosed: Bool = false, onClick: fn(Hit?) = { hit in }) {
     state downX = 0.0
     state downY = 0.0
     state moved = false
@@ -40,7 +41,7 @@ public view MapView(map: bind Map, scaleBar: Bool = true, zoomButtons: Bool = tr
     ZStack(alignment: .topTrailing) {
         Canvas { g in
             map.draw(g)
-            overlay(g)
+            drawSketch(g, map, sketch, closed: sketchClosed)
             viewport.drawZoomBox(g, map.vp)
             if scaleBar {
                 drawMapScaleBar(g, map, x: 14, y: g.height - 22, imperial: imperial)
@@ -130,6 +131,36 @@ public view MapView(map: bind Map, scaleBar: Bool = true, zoomButtons: Bool = tr
                 let _warped = warpTileLayers(map)
             }
         }
+    }
+}
+
+/// A line through longitudes and latitudes (lon, lat, …) over the map, in
+/// orange with a white edge and a dot at each point; `closed` joins the
+/// last point to the first and shades the area.
+public fn drawSketch(_ g: Graphics, _ m: Map, _ lonLats: [Float], closed: Bool = false, color: Rgba = rgb(230, 90, 20)) {
+    var pts: [Float] = []
+    var k = 0
+    while k + 1 < lonLats.count {
+        let (sx, sy) = m.fromLonLat(lonLats[k], lonLats[k + 1])
+        pts.append(sx)
+        pts.append(sy)
+        k += 2
+    }
+    if pts.count >= 4 {
+        let shut = closed && pts.count >= 6
+        g.beginPath()
+        g.lines(pts, closed: shut)
+        if shut {
+            g.fill(color.withAlpha(0.18).color())
+        }
+        g.stroke(.white, width: 4)
+        g.stroke(color.color(), width: 2)
+    }
+    k = 0
+    while k + 1 < pts.count {
+        g.fillCircle(x: pts[k], y: pts[k + 1], radius: 4, color: .white)
+        g.fillCircle(x: pts[k], y: pts[k + 1], radius: 2.5, color: color.color())
+        k += 2
     }
 }
 
