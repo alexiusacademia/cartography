@@ -781,40 +781,62 @@ fn curvedLetters(_ g: Graphics, _ text: String, _ shape: Geometry, _ v: viewport
     if xs.count < 2 || width > total * 0.9 || width <= 0.0 {
         return []
     }
-    // Text reads from left to right: along the line, or against it.
-    let backwards = xs[xs.count - 1] < xs[0]
+    // Text reads from left to right where it is drawn: along the line, or
+    // against it, by the direction of the stretch the label covers (not of
+    // the whole line, whose ends can run the other way).
+    let (sx, sy) = pointAlong(xs, ys, along, (total - width) / 2.0)
+    let (ex, ey) = pointAlong(xs, ys, along, (total + width) / 2.0)
+    let backwards = ex < sx
+    let way = if backwards { atan2(sy - ey, sx - ex) } else { atan2(ey - sy, ex - sx) }
     var out: [Float] = []
     var at = (total - width) / 2.0
-    var seg = 0
     var before = 0.0
     for (n, w) in widths.enumerated() {
         let middle = at + w / 2.0
         let place = if backwards { total - middle } else { middle }
-        while seg + 2 < xs.count && along[seg + 1] < place {
-            seg += 1
-        }
-        while seg > 0 && along[seg] > place {
-            seg -= 1
-        }
-        let span = along[seg + 1] - along[seg]
-        let t = if span > 0.0 { (place - along[seg]) / span } else { 0.0 }
-        var (dx, dy) = (xs[seg + 1] - xs[seg], ys[seg + 1] - ys[seg])
-        if backwards {
-            dx = -dx
-            dy = -dy
-        }
-        let angle = atan2(dy, dx)
-        // (A turn of more than a quarter between letters can't be read.)
-        if n > 0 && abs(angle - before) > pi / 2.0 && abs(angle - before) < 1.5 * pi {
+        // Each letter lies along the chord across its own width, so small
+        // wiggles of the line don't jumble the letters.
+        let reach = max(w, style.size * 0.6) / 2.0
+        let (ax, ay) = pointAlong(xs, ys, along, max(0.0, place - reach))
+        let (bx, by) = pointAlong(xs, ys, along, min(total, place + reach))
+        let angle = if backwards { atan2(ay - by, ax - bx) } else { atan2(by - ay, bx - ax) }
+        // Too sharp a bend between letters, or a letter turned far from the
+        // label's way, can't be read: the label goes straight instead.
+        if (n > 0 && abs(turnBetween(angle, before)) > pi / 5.0) || abs(turnBetween(angle, way)) > pi / 3.0 {
             return []
         }
         before = angle
         // On the line's own middle, a touch above so the letters sit on it.
+        let (x, y) = pointAlong(xs, ys, along, place)
         let lift = style.size * 0.35 + style.distance
-        out.append(xs[seg] + (xs[seg + 1] - xs[seg]) * t + sin(angle) * lift)
-        out.append(ys[seg] + (ys[seg + 1] - ys[seg]) * t - cos(angle) * lift)
+        out.append(x + sin(angle) * lift)
+        out.append(y - cos(angle) * lift)
         out.append(angle)
         at += w
     }
     out
+}
+
+// The screen point `d` along a line whose points are `xs`, `ys` and are
+// `along` from its start.
+fn pointAlong(_ xs: [Float], _ ys: [Float], _ along: [Float], _ d: Float) -> (Float, Float) {
+    var seg = 0
+    while seg + 2 < xs.count && along[seg + 1] < d {
+        seg += 1
+    }
+    let span = along[seg + 1] - along[seg]
+    let t = if span > 0.0 { (d - along[seg]) / span } else { 0.0 }
+    (xs[seg] + (xs[seg + 1] - xs[seg]) * t, ys[seg] + (ys[seg + 1] - ys[seg]) * t)
+}
+
+// The turn from angle `b` to angle `a`, between -π and π.
+fn turnBetween(_ a: Float, _ b: Float) -> Float {
+    var d = a - b
+    while d > pi {
+        d -= 2.0 * pi
+    }
+    while d < -pi {
+        d += 2.0 * pi
+    }
+    d
 }
