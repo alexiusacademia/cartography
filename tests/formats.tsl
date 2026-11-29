@@ -824,3 +824,18 @@ test "odd text gives errors that say what's wrong" {
         expect(!cartography.geometryFromWkb(Data(bytes: bytes)).isOk(), "{bytes.count} bytes")
     }
 }
+
+test "KMZ: the KML inside a zip" {
+    let layers = cartography.readLayers(fmtTPath("points.kmz")).valueOr([])
+    let plain = cartography.readLayers(fmtTPath("points.kml")).valueOr([])
+    expect(layers.count == 1 && plain.count == 1)
+    expect(layers[0].geoms.count == plain[0].geoms.count && layers[0].fieldNames() == plain[0].fieldNames())
+    expect(layers[0].columns[0].display(2) == "Tour Eiffel \"Zoë\"")
+    // Not a zip.
+    var notZip = true
+    if let _d = cartography.kmzDocument(Data(text: "<kml></kml>")) {
+        notZip = false
+    }
+    expect(notZip)
+    expect(cartography.readLayers(fmtTPath("points.kml") + ".missing.kmz").valueOr([]).isEmpty)
+}

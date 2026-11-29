@@ -10,7 +10,7 @@ import geodesy
 /// The extensions (without their dot, in small letters) of the files
 /// `readLayers` reads.
 public fn readableExtensions() -> [String] {
-    ["geojson", "json", "shp", "dbf", "shx", "prj", "csv", "tsv", "txt", "kml", "gpx", "wkt", "gpkg"] + rasterExtensions()
+    ["geojson", "json", "shp", "dbf", "shx", "prj", "csv", "tsv", "txt", "kml", "kmz", "gpx", "wkt", "gpkg"] + rasterExtensions()
 }
 
 /// The extensions of the files `writeLayer` writes.
@@ -41,7 +41,11 @@ public fn readLayers(_ path: String) -> Result<[Layer]> {
         return readGeoPackage(path)
     }
     if ext == "kmz" {
-        return .failure(error: fmtReadError(path, "it's a zipped KML: unzip it and open the .kml inside"))
+        let zipped = try fmtLoad(path)
+        if let d = kmzDocument(zipped) {
+            return fmtKmlRead(d, label: path, name: name, source: path)
+        }
+        return .failure(error: fmtReadError(path, "it isn't a KMZ (a zip with a .kml inside)"))
     }
     if rasterExtensions().contains(ext) {
         let raster = try readRaster(path)

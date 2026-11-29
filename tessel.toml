@@ -7,7 +7,7 @@ tessel = "0.24.0"
 # `tessel add cartography`, then `import cartography`.
 [library]
 name = "cartography"
-version = "0.1.0"
+version = "0.2.0"
 description = "Maps for Canvas views: vector layers with styles, labels and legends, basemap tiles, rasters with color ramps and hillshade, GeoJSON, Shapefile, KML, GPX, CSV, WKT and GeoPackage, in any coordinate system"
 license = "MIT"
 

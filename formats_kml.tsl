@@ -355,3 +355,88 @@ public fn kml(_ layer: Layer) -> String {
     out.append("</Document>\n</kml>\n")
     out.joined()
 }
+
+/// The KML document in a KMZ's bytes (a zip): its doc.kml, or else the
+/// first .kml at its top, or else the first .kml anywhere in it. Nil if the
+/// bytes aren't a zip or hold no KML.
+public fn kmzDocument(_ zip: Data) -> Data? {
+    let entries = fmtZipEntries(zip)
+    var pick = -1
+    for (k, e) in entries.enumerated() {
+        let lower = e.name.lowercase()
+        if !lower.hasSuffix(".kml") {
+            continue
+        }
+        if lower == "doc.kml" {
+            pick = k
+            break
+        }
+        if pick < 0 || (!lower.contains("/") && entries[pick].name.contains("/")) {
+            pick = k
+        }
+    }
+    if pick < 0 {
+        return nil
+    }
+    fmtZipRead(zip, entries[pick])
+}
+
+// A file in a zip, from its central directory.
+struct FmtZipEntry {
+    name: String = ""
+    method: Int = 0
+    size: Int = 0
+    offset: Int = 0
+}
+
+// The files listed in a zip's central directory (none if it isn't a zip).
+fn fmtZipEntries(_ d: Data) -> [FmtZipEntry] {
+    var out: [FmtZipEntry] = []
+    // The end of central directory record: 22 bytes, then up to 64 KB of comment.
+    var end = d.count - 22
+    let lowest = max(0, d.count - 22 - 65535)
+    while end >= lowest && d.uint32(at: end) != 0x06054b50 {
+        end -= 1
+    }
+    if end < lowest || end < 0 {
+        return out
+    }
+    let count = d.uint16(at: end + 10)
+    var at = d.uint32(at: end + 16)
+    for _k in 0..count {
+        if at + 46 > d.count || d.uint32(at: at) != 0x02014b50 {
+            break
+        }
+        let nameLength = d.uint16(at: at + 28)
+        let extra = d.uint16(at: at + 30)
+        let comment = d.uint16(at: at + 32)
+        if at + 46 + nameLength > d.count {
+            break
+        }
+        let name = fmtText(d.slice(from: at + 46, to: at + 46 + nameLength))
+        out.append(FmtZipEntry(name: name, method: d.uint16(at: at + 10), size: d.uint32(at: at + 20), offset: d.uint32(at: at + 42)))
+        at += 46 + nameLength + extra + comment
+    }
+    out
+}
+
+// A file's bytes out of a zip: stored, or deflated (nil for other methods
+// or damaged bytes).
+fn fmtZipRead(_ d: Data, _ e: FmtZipEntry) -> Data? {
+    let at = e.offset
+    if at + 30 > d.count || d.uint32(at: at) != 0x04034b50 {
+        return nil
+    }
+    let start = at + 30 + d.uint16(at: at + 26) + d.uint16(at: at + 28)
+    if start + e.size > d.count {
+        return nil
+    }
+    let bytes = d.slice(from: start, to: start + e.size)
+    if e.method == 0 {
+        return bytes
+    }
+    if e.method == 8 {
+        return bytes.decompressed("deflate")
+    }
+    nil
+}

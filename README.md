@@ -6,7 +6,7 @@ Maps for [Tessel](https://tessel.syncster.dev) apps:
 - basemap tiles (OpenStreetMap and other keyless sources) that work in any
   coordinate system;
 - rasters with color ramps, hillshade and contours;
-- GeoJSON, Shapefile, GeoPackage, KML, GPX, CSV, WKT/WKB and GeoTIFF files.
+- GeoJSON, Shapefile, GeoPackage, KML and KMZ, GPX, CSV, WKT/WKB and GeoTIFF files.
 
 There's a ready-made `MapView` for apps. You can also draw a `Map` on a
 Canvas of your own.
@@ -64,7 +64,10 @@ app Parcels(title: "Parcels", width: 900, height: 600) {
 
 Its parameters are `scaleBar`, `zoomButtons`, `northArrow`, `legend`,
 `imperial` (feet and miles), `selects`, `keys` (arrows and +/− keys), and
-`onMouse` (gets the longitude and latitude under the mouse).
+`onMouse` (gets the longitude and latitude under the mouse), `onClickAt`
+(the longitude and latitude of every click, with the feature under it, for
+tools that place things) and `overlay` (draws over the map, in the view's
+points: `map.toScreen` turns map coordinates into them).
 
 ![OpenStreetMap under Luzon, with Manila and Baguio marked](docs/basemap.png)
 
@@ -143,6 +146,7 @@ m.add(towns)
 | Shapefile (`.shp` + `.dbf`, `.shx`, `.prj`, `.cpg`) | `readShapefile(path)` | `writeShapefile(layer, path)` |
 | GeoPackage (`.gpkg`) | `readGeoPackage(path)` | `writeGeoPackage(layers, path)` |
 | KML | `readKML(text)` | `kml(layer)` |
+| KMZ | `readLayers(path)`, `kmzDocument(data)` | |
 | GPX (waypoints, routes, tracks) | `readGPX(text)` | `gpx(layers)` |
 | CSV (x/y or WKT columns, guessed) | `readCSV(text, x:y:wkt:crs:)` | `csv(layer)` |
 | WKT / WKB | `geometryFromWkt`, `readWKT`, `geometryFromWkb` | `wkt(g)`, `wktLines(layer)`, `wkb(g)` |
