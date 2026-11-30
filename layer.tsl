@@ -147,6 +147,8 @@ public struct LabelStyle {
     color: Rgba = Rgba(r: 30, g: 30, b: 30)
     halo: Bool = true
     haloColor: Rgba = Rgba(r: 255, g: 255, b: 255)
+    /// How far the halo reaches around the letters, in points.
+    haloWidth: Float = 1.0
     bold: Bool = false
     /// Labels of lines are turned the way their line runs.
     followLine: Bool = true

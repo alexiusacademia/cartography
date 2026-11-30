@@ -95,8 +95,11 @@ public view MapView(map: bind Map, scaleBar: Bool = true, zoomButtons: Bool = tr
         if zoomButtons {
             VStack(spacing: 4) {
                 Button("+") { map.vp.zoomIn() }
+                    .tooltip("Zoom in")
                 Button("−") { map.vp.zoomOut() }
+                    .tooltip("Zoom out")
                 Button("⤢") { map.fitAll() }
+                    .tooltip("Zoom to all layers")
             }
             .padding(10)
         }

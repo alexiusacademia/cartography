@@ -567,7 +567,7 @@ fn drawLabels(_ g: Graphics, _ layer: Layer, _ v: viewport.Viewport, _ before: [
     let style = layer.labels
     let ink = style.color.color()
     let halo = style.haloColor.color()
-    let haloWidth = if style.halo { 1.5 } else { 0.0 }
+    let haloWidth = if style.halo { max(style.haloWidth, 0.0) } else { 0.0 }
     let weight: Weight = if style.bold { .bold } else { .regular }
     let along = layer.geomKind == .line && style.followLine && layer.anchorAngles.count == layer.shapes.count
     // Labels bent along their lines.
