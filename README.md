@@ -68,7 +68,10 @@ Its parameters are `scaleBar`, `zoomButtons`, `northArrow`, `legend`,
 (the longitude and latitude of every click, with the feature under it, for
 tools that place things) and `sketch` (a line through longitudes and
 latitudes drawn over the map, an area with `sketchClosed`: a measurement,
-a route being drawn; `drawSketch` draws one on any Graphics).
+a route being drawn; `drawSketch` draws one on any Graphics). With
+`canDrag` saying yes for a feature, a drag that starts on it calls `onDrag`
+(where it began and where it is now, and once more when it's let go)
+instead of panning, so the app can move what's selected.
 
 ![OpenStreetMap under Luzon, with Manila and Baguio marked](docs/basemap.png)
 
