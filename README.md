@@ -73,7 +73,10 @@ a route being drawn; `drawSketch` draws one on any Graphics). With
 (where it began and where it is now, and once more when it's let go)
 instead of panning, so the app can move what's selected. With
 `opensFeatures`, a double click on a feature calls `onDoubleClick` with it
-(to open its properties) instead of zooming.
+(to open its properties) instead of zooming. `onOtherKey` gets the keys
+the map doesn't use (Escape, Delete) while it has the keyboard, after a
+click on it; a key goes to the view clicked, so the app's own keys would
+stop there otherwise.
 
 ![OpenStreetMap under Luzon, with Manila and Baguio marked](docs/basemap.png)
 

@@ -34,6 +34,9 @@ import viewport
 /// - `opensFeatures`: a double click on a feature calls `onDoubleClick`
 ///   with it (to open its properties, say) instead of zooming; a double
 ///   click elsewhere zooms as ever. Off unless asked.
+/// - `onOtherKey` gets the keys the map doesn't use (Escape, Delete, …)
+///   while it has the keyboard (after a click on it): the app's own keys
+///   would otherwise stop there, as a key goes to the view clicked.
 public view MapView(map: bind Map, scaleBar: Bool = true, zoomButtons: Bool = true, northArrow: Bool = false,
                     legend: Bool = false, imperial: Bool = false, selects: Bool = true, keys: Bool = false,
                     onMouse: fn(Float, Float) = { lon, lat in }, onClickAt: fn(Float, Float, Hit?) = { lon, lat, hit in },
@@ -41,6 +44,7 @@ public view MapView(map: bind Map, scaleBar: Bool = true, zoomButtons: Bool = tr
                     canDrag: fn(Hit) -> Bool = { hit in false },
                     onDrag: fn(Hit, Float, Float, Float, Float, Bool) = { hit, fromLon, fromLat, lon, lat, done in },
                     opensFeatures: Bool = false, onDoubleClick: fn(Hit) = { hit in },
+                    onOtherKey: fn(String) = { key in },
                     onClick: fn(Hit?) = { hit in }) {
     state downX = 0.0
     state downY = 0.0
@@ -145,8 +149,9 @@ public view MapView(map: bind Map, scaleBar: Bool = true, zoomButtons: Bool = tr
             }
         }
         .onKey { key in
-            if keys {
-                let _used = map.vp.handleKey(key)
+            let used = keys && map.vp.handleKey(key)
+            if !used {
+                onOtherKey(key)
             }
         }
 
